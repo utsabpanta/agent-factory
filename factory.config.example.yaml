@@ -1,0 +1,21 @@
+# Copy to factory.config.yaml to add OpenAI-compatible providers.
+# A model reference is <provider>/<model id>; a bare id is a Claude model.
+# `ollama` is built in (http://localhost:11434/v1, or OLLAMA_BASE_URL).
+providers:
+  openrouter:
+    baseUrl: https://openrouter.ai/api/v1
+    apiKeyEnv: OPENROUTER_API_KEY
+    # Optional USD per million tokens, from your provider's price list. Without
+    # a price, cost is recorded as 0 and only the turn limit bounds a run.
+    # prices:
+    #   <model id>: { input: <usd>, output: <usd> }
+
+  # GitHub Models, the API that comes with a GitHub or Copilot account.
+  # Needs a token with the models:read permission.
+  github:
+    baseUrl: https://models.github.ai/inference
+    apiKeyEnv: GITHUB_TOKEN
+
+  # Any self-hosted server that speaks the chat completions API (vLLM, LM Studio, llama.cpp).
+  local:
+    baseUrl: http://localhost:8000/v1

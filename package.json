@@ -1,0 +1,43 @@
+{
+  "name": "agent-factory",
+  "version": "1.0.0",
+  "description": "A production line for AI agents: brief in, evaluated and gated agent out.",
+  "scripts": {
+    "test": "vitest run",
+    "factory": "tsx src/cli.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "ai-agents",
+    "agent-factory",
+    "evals",
+    "llm",
+    "claude",
+    "ollama",
+    "agent-sdk",
+    "multi-agent"
+  ],
+  "author": "utsabpanta",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.337",
+    "commander": "^15.1.0",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/utsabpanta/agent-factory.git"
+  },
+  "private": true
+}

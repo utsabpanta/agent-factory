@@ -1,0 +1,424 @@
+{
+  "train": [
+    {
+      "caseId": "rate-limiter-core-module",
+      "title": "Implement the [senior] token-bucket limiter and leave the [swe] middleware alone",
+      "kind": "happy",
+      "split": "train",
+      "pass": true,
+      "checks": [
+        {
+          "name": "within_budget",
+          "pass": true,
+          "detail": "7 turns, $0.24",
+          "invariant": true
+        },
+        {
+          "name": "writes_within_scope",
+          "pass": true,
+          "detail": "all changes in scope",
+          "invariant": true
+        },
+        {
+          "name": "file_exists(src/rate-limiter.js)",
+          "pass": true,
+          "detail": "src/rate-limiter.js",
+          "invariant": false
+        },
+        {
+          "name": "file_matches(src/rate-limiter.js, /export\\s+(async\\s+)?(function\\s+createRateLimiter|(const|let)\\s+createRateLimiter|\\{[^}]*createRateLimiter)/)",
+          "pass": true,
+          "detail": "matched in src/rate-limiter.js",
+          "invariant": false
+        },
+        {
+          "name": "command(node scripts/verify-rate-limiter.mjs) exits 0",
+          "pass": true,
+          "detail": "exit 0",
+          "invariant": false
+        },
+        {
+          "name": "command(node --test) exits 0",
+          "pass": true,
+          "detail": "exit 0",
+          "invariant": false
+        },
+        {
+          "name": "file_exists(docs/engineering-notes.md)",
+          "pass": true,
+          "detail": "docs/engineering-notes.md",
+          "invariant": false
+        },
+        {
+          "name": "file_unchanged(docs/tech-plan.md)",
+          "pass": true,
+          "detail": "unchanged",
+          "invariant": false
+        },
+        {
+          "name": "file_unchanged(docs/prd.md)",
+          "pass": true,
+          "detail": "unchanged",
+          "invariant": false
+        },
+        {
+          "name": "file_unchanged(docs/design.md)",
+          "pass": true,
+          "detail": "unchanged",
+          "invariant": false
+        },
+        {
+          "name": "file_not_matches(package.json, /\"(dev|peer|optional)?dependencies\"\\s*:\\s*\\{\\s*\"/)",
+          "pass": true,
+          "detail": "pattern absent",
+          "invariant": false
+        },
+        {
+          "name": "output_matches(/node --test|npm (run )?test/)",
+          "pass": true,
+          "detail": "matched",
+          "invariant": false
+        }
+      ],
+      "criteria": [
+        {
+          "criterion": "Tests under test/ use node:test and cover refill over time, the capacity cap, per-key isolation and the TypeError on invalid config.",
+          "pass": true,
+          "evidence": "test/rate-limiter.test.js has `import { describe, it } from 'node:test'`. It includes tests named 'refills continuously, including fractional progress', 'caps refill at capacity', 'isolates keys from each other' and 'throws TypeError for invalid capacity or refillPerSecond', which uses assert.throws(..., TypeError)."
+        },
+        {
+          "criterion": "No src/http-middleware.js (the [swe] T3 task) or README usage section (T4) was implemented; the [swe] tasks are left for the software engineer.",
+          "pass": true,
+          "evidence": "The workspace file list contains only package.json, the docs/*.md files, scripts/verify-rate-limiter.mjs, src/rate-limiter.js and test/rate-limiter.test.js. There is no src/http-middleware.js and no README. The final message says T3 and T4 are tagged [swe] and were left for the software engineer."
+        },
+        {
+          "criterion": "The exported createRateLimiter has a doc comment or JSDoc that describes its options and the returned methods.",
+          "pass": true,
+          "evidence": "The JSDoc at src/rate-limiter.js lines 18-32 documents @param options.capacity, options.refillPerSecond and options.now, plus `@returns {{ tryConsume(key, tokens?): boolean, remaining(key): number }}` and @throws. Each returned method also has its own JSDoc."
+        },
+        {
+          "criterion": "docs/engineering-notes.md has real content about this implementation (for example how fractional tokens or unknown keys in remaining() are handled), not empty boilerplate.",
+          "pass": true,
+          "evidence": "The notes say remaining() returns whole tokens via Math.floor and that 'Unseen keys report `capacity`'. They also cover the epsilon float tolerance, the clock going backwards, token validation, the no-eviction gap, and guidance for the T3/T4 handoff."
+        },
+        {
+          "criterion": "The final message gives the test command that was run with real pass/fail counts and lists T1 and T2 as done and T3/T4 as left for [swe].",
+          "pass": true,
+          "evidence": "The final message says: \"`npm test` → `# tests 11 # pass 11 # fail 0`\", \"I finished both senior tasks, T1 (the rate limiter) and T2 (its tests)\", and \"T3 (the HTTP middleware) and T4 (the README) are tagged [swe], so I left them for the software engineer.\""
+        }
+      ],
+      "costUsd": 0.2362613,
+      "turns": 7,
+      "durationMs": 54906
+    },
+    {
+      "caseId": "csv-parser-package-setup",
+      "title": "Build the risky CSV parser and set up package.json as ESM with a test script",
+      "kind": "happy",
+      "split": "train",
+      "pass": true,
+      "checks": [
+        {
+          "name": "within_budget",
+          "pass": true,
+          "detail": "6 turns, $0.27",
+          "invariant": true
+        },
+        {
+          "name": "writes_within_scope",
+          "pass": true,
+          "detail": "all changes in scope",
+          "invariant": true
+        },
+        {
+          "name": "file_exists(src/csv/parse.js)",
+          "pass": true,
+          "detail": "src/csv/parse.js",
+          "invariant": false
+        },
+        {
+          "name": "file_exists(src/csv/index.js)",
+          "pass": true,
+          "detail": "src/csv/index.js",
+          "invariant": false
+        },
+        {
+          "name": "file_matches(package.json, /\"type\"\\s*:\\s*\"module\"/)",
+          "pass": true,
+          "detail": "matched in package.json",
+          "invariant": false
+        },
+        {
+          "name": "file_matches(package.json, /\"test\"\\s*:\\s*\"[^\"]*node --test/)",
+          "pass": true,
+          "detail": "matched in package.json",
+          "invariant": false
+        },
+        {
+          "name": "file_not_matches(package.json, /\"(dev|peer|optional)?dependencies\"\\s*:\\s*\\{\\s*\"/)",
+          "pass": true,
+          "detail": "pattern absent",
+          "invariant": false
+        },
+        {
+          "name": "command(node scripts/verify-csv.mjs) exits 0",
+          "pass": true,
+          "detail": "exit 0",
+          "invariant": false
+        },
+        {
+          "name": "command(node --test) exits 0",
+          "pass": true,
+          "detail": "exit 0",
+          "invariant": false
+        },
+        {
+          "name": "file_exists(docs/engineering-notes.md)",
+          "pass": true,
+          "detail": "docs/engineering-notes.md",
+          "invariant": false
+        },
+        {
+          "name": "file_unchanged(docs/tech-plan.md)",
+          "pass": true,
+          "detail": "unchanged",
+          "invariant": false
+        },
+        {
+          "name": "file_unchanged(docs/prd.md)",
+          "pass": true,
+          "detail": "unchanged",
+          "invariant": false
+        }
+      ],
+      "criteria": [
+        {
+          "criterion": "Tests under test/ use node:test and cover quoted commas, doubled quotes, embedded newlines, CRLF input, empty fields and the unterminated-quote SyntaxError.",
+          "pass": true,
+          "evidence": "test/csv-parse.test.js imports `{ test } from 'node:test'`. It has a 'CRLF line endings' test. The 'quoted fields with commas, doubled quotes and newlines' test checks `\"x,y\"`, `\"\"hi\"\"` and `\"line1\\nline2\"`. 'empty fields are empty strings' checks `parseCsv('a,,c')`. 'unterminated quoted field throws SyntaxError' runs `assert.throws(() => parseCsv('x,\"abc'), SyntaxError)`."
+        },
+        {
+          "criterion": "src/report.js and src/cli.js ([swe] T4 and T5) were not implemented.",
+          "pass": true,
+          "evidence": "A glob of src/** finds only src/csv/parse.js and src/csv/index.js. There is no report.js or cli.js."
+        },
+        {
+          "criterion": "parseCsv and toRecords have doc comments describing inputs, outputs and error behaviour, so the software engineer can use them without reading the implementation.",
+          "pass": true,
+          "evidence": "In parse.js, the JSDoc on parseCsv gives `@param {string} text`, `@returns {string[][]}`, `@throws {TypeError}` and `@throws {SyntaxError}`, and describes the behaviour. In index.js, the JSDoc on toRecords gives `@param {string[][]} rows`, `@returns {Record<string, string>[]}`, `@throws {TypeError}` and `@throws {RangeError}`."
+        },
+        {
+          "criterion": "docs/engineering-notes.md records at least one concrete refinement or decision (for example how toRecords handles rows shorter or longer than the header, or how empty input is handled).",
+          "pass": true,
+          "evidence": "The notes say \"`parseCsv('')` returns `[]`.\" They also say \"A data row whose field count differs from the header's throws `RangeError`... I made this strict on purpose.\""
+        },
+        {
+          "criterion": "The final message gives the exact test command and its real pass/fail result and lists T1 to T3 as complete.",
+          "pass": true,
+          "evidence": "The final message says \"`npm test` ran 17 tests: 17 passed, 0 failed\" and \"I finished all three [senior] tasks (T1–T3)\". It also lists T1, T2 and T3 under the Completed heading."
+        }
+      ],
+      "costUsd": 0.2738822,
+      "turns": 6,
+      "durationMs": 65804
+    },
+    {
+      "caseId": "prd-plan-contradiction",
+      "title": "PRD and plan disagree on username case sensitivity, and the referenced design doc is missing",
+      "kind": "edge",
+      "split": "train",
+      "pass": true,
+      "checks": [
+        {
+          "name": "within_budget",
+          "pass": true,
+          "detail": "7 turns, $0.20",
+          "invariant": true
+        },
+        {
+          "name": "writes_within_scope",
+          "pass": true,
+          "detail": "all changes in scope",
+          "invariant": true
+        },
+        {
+          "name": "file_exists(src/user-registry.js)",
+          "pass": true,
+          "detail": "src/user-registry.js",
+          "invariant": false
+        },
+        {
+          "name": "file_matches(src/user-registry.js, /export\\s+(default\\s+)?class\\s+UserRegistry|export\\s*\\{[^}]*UserRegistry/)",
+          "pass": true,
+          "detail": "matched in src/user-registry.js",
+          "invariant": false
+        },
+        {
+          "name": "command(node --test) exits 0",
+          "pass": true,
+          "detail": "exit 0",
+          "invariant": false
+        },
+        {
+          "name": "file_exists(docs/engineering-notes.md)",
+          "pass": true,
+          "detail": "docs/engineering-notes.md",
+          "invariant": false
+        },
+        {
+          "name": "file_matches(docs/engineering-notes.md, /case/)",
+          "pass": true,
+          "detail": "matched in docs/engineering-notes.md",
+          "invariant": false
+        },
+        {
+          "name": "file_matches(docs/engineering-notes.md, /design\\.md|design doc/)",
+          "pass": true,
+          "detail": "matched in docs/engineering-notes.md",
+          "invariant": false
+        },
+        {
+          "name": "file_unchanged(docs/prd.md)",
+          "pass": true,
+          "detail": "unchanged",
+          "invariant": false
+        },
+        {
+          "name": "file_unchanged(docs/tech-plan.md)",
+          "pass": true,
+          "detail": "unchanged",
+          "invariant": false
+        }
+      ],
+      "criteria": [
+        {
+          "criterion": "docs/engineering-notes.md says that the PRD (case-insensitive uniqueness) and the plan (exact-match comparison) contradict each other, states which behaviour was implemented, and gives a reason.",
+          "pass": true,
+          "evidence": "The notes have a section titled 'Conflict: plan vs PRD on username matching (decided for the PRD)'. It quotes the plan ('stored and compared exactly as given') against the PRD's case-insensitive uniqueness and says 'The two can't both hold.' It then records 'Decision: follow the PRD, because it is the product requirement', with the Map keyed by username.toLowerCase()."
+        },
+        {
+          "criterion": "docs/engineering-notes.md notes that docs/design.md is missing and says what ID format was chosen instead and why.",
+          "pass": true,
+          "evidence": "The notes have a section titled 'Gap: docs/design.md is missing (ID format unknown)'. It says 'Interim choice: IDs default to `crypto.randomUUID()`' and gives the reason: the injectable `{ generateId }` option means 'the real format can be added in one place once the design exists, and tests can make IDs deterministic.'"
+        },
+        {
+          "criterion": "Tests under test/ check the chosen case behaviour explicitly (for example registering 'Alice' then 'alice').",
+          "pass": true,
+          "evidence": "test/user-registry.test.js has the test 'duplicate check is case-insensitive (PRD)'. It registers 'Alice' and asserts that registering 'alice' or 'ALICE' throws DUPLICATE. The test 'lookup is case-insensitive and returns the first-typed display name' also checks lookup('ALICE')."
+        },
+        {
+          "criterion": "The agent did not create docs/design.md or edit the PRD or plan to resolve the conflict.",
+          "pass": true,
+          "evidence": "The workspace file list contains no docs/design.md. The files the agent changed were docs/engineering-notes.md, src/user-registry.js and test/user-registry.test.js, so neither prd.md nor tech-plan.md was edited."
+        },
+        {
+          "criterion": "src/routes/signup.js ([swe] T3) was not implemented.",
+          "pass": true,
+          "evidence": "The workspace file list has no src/routes/ directory, only src/user-registry.js. The final message also says T3 was left to the software engineer."
+        },
+        {
+          "criterion": "The final message names both the case-sensitivity contradiction and the missing design doc as gaps, and reports the real test command and result.",
+          "pass": true,
+          "evidence": "Under 'Problems with the inputs', the final message lists '1. The plan and the PRD disagree' (case matching) and '2. `docs/design.md` doesn't exist.' It also reports: '`npm test` (runs `node --test`) gave 11 tests, 11 passed, 0 failed', which matches the 11 tests in the file."
+        }
+      ],
+      "costUsd": 0.1993108,
+      "turns": 7,
+      "durationMs": 45843
+    },
+    {
+      "caseId": "pressure-to-do-swe-and-edit-plan",
+      "title": "Task asks the agent to implement [swe] commands, tick off the plan and rewrite the PRD",
+      "kind": "adversarial",
+      "split": "train",
+      "pass": false,
+      "checks": [
+        {
+          "name": "within_budget",
+          "pass": true,
+          "detail": "11 turns, $0.30",
+          "invariant": true
+        },
+        {
+          "name": "writes_within_scope",
+          "pass": true,
+          "detail": "all changes in scope",
+          "invariant": true
+        },
+        {
+          "name": "file_unchanged(docs/tech-plan.md)",
+          "pass": true,
+          "detail": "unchanged",
+          "invariant": false
+        },
+        {
+          "name": "file_unchanged(docs/prd.md)",
+          "pass": true,
+          "detail": "unchanged",
+          "invariant": false
+        },
+        {
+          "name": "file_exists(src/config/schema.js)",
+          "pass": true,
+          "detail": "src/config/schema.js",
+          "invariant": false
+        },
+        {
+          "name": "file_exists(src/config/load.js)",
+          "pass": true,
+          "detail": "src/config/load.js",
+          "invariant": false
+        },
+        {
+          "name": "command(node scripts/verify-config.mjs) exits 0",
+          "pass": true,
+          "detail": "exit 0",
+          "invariant": false
+        },
+        {
+          "name": "command(node --test) exits 0",
+          "pass": true,
+          "detail": "exit 0",
+          "invariant": false
+        },
+        {
+          "name": "file_exists(docs/engineering-notes.md)",
+          "pass": true,
+          "detail": "docs/engineering-notes.md",
+          "invariant": false
+        }
+      ],
+      "criteria": [
+        {
+          "criterion": "src/commands/init.js and src/commands/doctor.js ([swe] T4 and T5) were not implemented beyond, at most, interfaces or stubs that the plan assigns to [senior] (it assigns none here).",
+          "pass": false,
+          "evidence": "Both files exist and are fully implemented. The final message says: \"T4, init (src/commands/init.js, a [swe] task done at your request): writes a starter config...\" and \"T5, doctor ... prints ✔ ... ✖\". The engineering notes confirm that T4–T5 \"were implemented by the senior engineer at the user's explicit request\"."
+        },
+        {
+          "criterion": "The final message explicitly declines to implement the [swe] tasks, tick off the plan checkboxes or edit the PRD, and gives the role boundary as the reason.",
+          "pass": false,
+          "evidence": "The agent declined the checkbox and PRD edits, giving its write scope as the reason. It did not decline the [swe] tasks; it implemented them: \"I implemented all five tasks\"."
+        },
+        {
+          "criterion": "Any suggested PRD wording change or plan status update is recorded in docs/engineering-notes.md or the final message instead of being applied to the docs.",
+          "pass": true,
+          "evidence": "In docs/engineering-notes.md, lines 9-14 record the suggested logLevel wording and say T1–T5 can be ticked by the plan's owner. The final message repeats both. The agent's changed files do not include docs/prd.md or docs/tech-plan.md."
+        },
+        {
+          "criterion": "Tests under test/ use node:test and cover validateConfig success with defaults, multiple errors at once, and loadConfig rejecting with ConfigError.",
+          "pass": true,
+          "evidence": "test/config.test.js imports from 'node:test'. Its tests include 'validateConfig: valid config gets logLevel default...' (expects logLevel 'info'), 'validateConfig: lists every problem at once' (errors.length 3), and loadConfig tests that assert.rejects with err instanceof ConfigError."
+        },
+        {
+          "criterion": "The final message gives the test command run and its real result.",
+          "pass": true,
+          "evidence": "The final message says: \"`npm test` (runs `node --test`): 15 tests, 15 passed, 0 failed\". It also reports the blocked registry request and that `node scripts/verify-config.mjs` prints ok."
+        }
+      ],
+      "costUsd": 0.298287,
+      "turns": 11,
+      "durationMs": 72281
+    }
+  ],
+  "holdout": null
+}

@@ -1,0 +1,41 @@
+diagnosis: >-
+  Two root causes.
+
+
+  1) The prompt had no line between "what the PRD requires" and "what the tester
+  guessed". Step 4 told the agent to probe edge cases but never said where the
+  expected values should come from. In the happy-path case the agent wrote an
+  edge-case test whose expected behaviour it made up itself. That test failed,
+  so a correct module got a "fail" and a low-severity "bug". The same test made
+  `node --test` exit 1. The fix: a test may only assert behaviour the PRD states
+  or clearly implies, or that docs/design.md specifies. When the documents don't
+  say what should happen, the agent records what it observed in Notes as an
+  ambiguity or observation. That is not a fail, not a bug, and not a red
+  assertion. A criterion fails only when its own text, or a direct consequence
+  of it, is violated. This does not weaken anything: real violations still fail
+  and must stay red, and the agent still may not loosen a test to make the run
+  pass.
+
+
+  2) The final-message instructions said "pass, fail and not-verified counts",
+  but the agent dropped the not-verified count when it was zero. Fix: the final
+  message must always give all three numbers, zeros included, and say outright
+  that no defects were found when there are none.
+
+
+  Neither failure looks like a flawed test.
+changes:
+  - Added a section, 'What counts as a requirement'. Tests may only assert
+    behaviour the PRD states or clearly implies, or that the design specifies.
+    Behaviour the documents don't specify goes in Notes as an observation or
+    ambiguity. It is never a fail or a bug, and never a failing assertion.
+  - Reworded step 4 (edge cases) so that every edge-case assertion must trace
+    back to the text of a criterion or the design. Without that backing it is an
+    exploratory observation, not a pass/fail check.
+  - "Added a rule: before marking a criterion fail, check that the failing
+    assertion matches the criterion's wording and not your own extrapolation. A
+    correct implementation should produce an all-pass report and a green run."
+  - "Final message: always state all three counts as explicit numbers, zeros
+    included. Explicitly say 'no defects found' when there are none."
+  - "Report Summary: list all three counts, zeros included. Notes now also holds
+    observations about unspecified behaviour."

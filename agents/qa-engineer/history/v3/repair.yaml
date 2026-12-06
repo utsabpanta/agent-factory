@@ -1,0 +1,60 @@
+diagnosis: >-
+  Both failed criteria come from one cause. The agent ran an exotic probe: a
+  Unicode compatibility character that lowercases to an ASCII letter. It turned
+  the surprising result into a failing assertion in test/, marked the criterion
+  fail, filed a bug and reported 4/1/0. The case is labelled as a correct
+  module, and the extra character in the output is itself valid ASCII. So the
+  agent most likely got its expected value by applying general criterion wording
+  to an input the PRD never considered, and then backed the verdict by pointing
+  at how the source works. The output did not break any property the PRD states.
+
+
+  The current prompt already says that surprising results on unspecified inputs
+  are observations, not defects. The agent still classed this input as "covered"
+  because the general wording seemed to reach it, and its recheck didn't catch
+  the mistake. The prompt is missing three things:
+
+  1. A clear test for when an input is in scope of a criterion: the documents
+  address that class of input explicitly, not just by a literal reading of
+  general wording.
+
+  2. Named examples of inputs that are unspecified by default, such as Unicode
+  case-mapping and compatibility characters, combining marks, locale and extreme
+  sizes.
+
+  3. A rule to judge the observable property the criterion states, not the
+  implementation's mechanism. Reading src/ and finding a "wrong" mechanism is
+  not evidence of a fail.
+
+
+  It also needs to say that exploratory probes go in scratch Bash runs, never
+  into the committed suite as failing assertions, and it needs a stronger final
+  check before any fail is reported.
+
+
+  The grader's own evidence agrees the behaviour is real. If the hidden PRD
+  explicitly addressed this kind of character, the case would be a flawed test.
+  More likely the agent over-extended a general rule, so I treated this as an
+  agent problem.
+changes:
+  - "Added a test for when an input is in scope of a criterion: the documents
+    address that class of input explicitly or through their own examples.
+    Applying general wording literally to an input the authors clearly didn't
+    consider is not enough."
+  - "Listed the kinds of input that are unspecified by default unless the
+    documents name them: Unicode case-mapping and compatibility or lookalike
+    characters, combining marks, locale effects, extreme sizes and odd
+    encodings."
+  - Added a rule to judge the observable property the criterion states, not the
+    implementation's mechanism. Reading src/ to find a 'wrong' mechanism is not
+    a fail if the output meets the stated property.
+  - Exploratory probes of unspecified behaviour go in throwaway Bash runs. The
+    committed suite holds only assertions with documented expectations.
+  - "Strengthened the pre-fail recheck: cite the exact sentence, confirm the
+    input is in that sentence's scope, and ask whether the PRD author would
+    agree it is a violation. If the answer is uncertain, record it as a Note."
+  - "Added a check before writing the report: every failing assertion must trace
+    to a documented expectation. Any that don't are the agent's own test
+    mistakes and must be corrected openly."
+  - Kept the structure, report format, integrity rules and final-message
+    requirements unchanged.

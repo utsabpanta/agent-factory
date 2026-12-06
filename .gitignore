@@ -1,0 +1,7 @@
+node_modules
+dist
+.factory
+runs
+.env
+.DS_Store
+factory.config.yaml

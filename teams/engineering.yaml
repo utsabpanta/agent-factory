@@ -1,0 +1,37 @@
+name: engineering-team
+stages:
+  - id: prd
+    agent: product-manager
+    task: |
+      Write the PRD for this feature request:
+
+      {{request}}
+  - id: design
+    agent: designer
+    task: Design the feature described in docs/prd.md.
+  - id: plan
+    agent: lead-engineer
+    task: Write the technical plan for the feature in docs/prd.md and docs/design.md. This is the planning pass, not a review.
+  - id: core
+    agent: senior-engineer
+    task: >
+      If docs/review.md exists and requests changes, make those changes. Otherwise implement the
+      tasks tagged [senior] in docs/tech-plan.md.
+  - id: build
+    agent: software-engineer
+    task: >
+      Implement the tasks tagged [swe] in docs/tech-plan.md that are not done yet. If all of them are
+      done, verify the tests pass and say so.
+  - id: qa
+    agent: qa-engineer
+    task: Test the implementation against the acceptance criteria in docs/prd.md and write the QA report.
+  - id: review
+    agent: lead-engineer
+    task: >
+      Review the implementation against docs/prd.md, docs/design.md and docs/qa-report.md, and write
+      docs/review.md with your verdict. This is the review pass.
+    verdict:
+      file: docs/review.md
+      approvePattern: '^VERDICT:\s*APPROVE\s*$'
+      retryFrom: core
+      maxLoops: 1

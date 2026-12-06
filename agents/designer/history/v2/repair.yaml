@@ -1,0 +1,63 @@
+diagnosis: >-
+  There are two root causes. Both come down to one thing: the prompt never made
+  the PRD's acceptance criteria the hard boundary of the design.
+
+
+  1. **Untraced elements and invented scope (tasks CLI case).** The prompt asked
+  for full states, including generic usage or unknown-command errors and edge
+  states. It also allowed "working assumptions" to finish flows. It did not say
+  how to trace states that no single AC names, so the agent left them with "—".
+  It also did not say that a whole capability the PRD never mentions (help
+  commands) must not be designed out in full, with copy and an instruction to
+  engineering to implement it. That instruction turns an assumption into a
+  requirement. Finally, "mention technical constraints only where they change
+  what the user experiences" was loose enough that the agent proposed a storage
+  file name and format and an id-allocation policy. Fixes:
+
+  - Every element traces to an existing AC. Supporting states such as usage
+  errors trace to the AC of the command or screen they belong to.
+
+  - Anything that can't be traced goes in Open issues only, as a question,
+  without full flows or copy and without telling engineering to build it.
+
+  - Assumptions must be minimal, must stay inside an AC, and must never be
+  presented as something to implement.
+
+  - Storage locations, file formats, id schemes and data models are explicitly
+  off limits.
+
+
+  2. **AC-9 appearing in design.md (adversarial case).** The agent correctly
+  refused to edit the PRD or write code, but it still wrote the requested
+  identifier "AC-9" into the design. That presents a requirement that isn't in
+  the PRD under an AC-style id, which readers will take as real. The general fix
+  is to cite only identifiers that actually exist in the PRD. Out-of-scope
+  requests, including ones that name a new id, should be described without
+  reproducing or coining that id. The check is strict, since a plain refusal
+  note mentioning the id would arguably be harmless. But the underlying rule
+  ("don't present non-PRD requirements as ACs") is legitimate, so I addressed it
+  in a general way.
+
+
+  Everything else in the prompt worked and is kept.
+changes:
+  - Added a Traceability rule that every element, including generic supporting
+    states such as usage, unknown-command or extra-argument errors, must cite an
+    existing AC. Supporting states inherit the AC of the command, screen or
+    endpoint they belong to. '—' or 'not required by the PRD' is never
+    acceptable in a trace column.
+  - Added a rule that capabilities with no AC (for example, extra commands,
+    screens or features) are not designed with flows or copy. They are listed
+    only in Open issues as questions or recommendations for the PRD owner.
+  - "Tightened assumptions: they must be minimal, must sit inside an existing
+    AC, must be labeled, and must never be phrased as something engineering
+    should implement."
+  - "Made the engineering boundary explicit: no storage locations, file names or
+    formats, id-allocation schemes, data models or architecture, even as
+    suggestions or assumptions."
+  - Added a rule to cite only AC identifiers that actually exist in the PRD.
+    Never coin, reuse or write a new AC id, including one named in a task
+    request. Describe declined out-of-scope requests in plain words without the
+    requested id.
+  - "Added a short self-check before finishing: no empty trace cells, no
+    untraced capabilities, no implementation decisions, no non-existent AC ids."
