@@ -22,3 +22,6 @@ notes: >
   final line, either "VERDICT: APPROVE" or "VERDICT: CHANGES REQUESTED", and a changes-requested review
   lists each required change specifically enough to act on. Approving work that fails an acceptance
   criterion or has failing tests in the QA report is the failure this role exists to prevent.
+  The team builds in dependency-free Node.js (ES modules, node:test) and may only write src/**, test/**
+  and package.json, so the plan uses that stack and asks for no file the team cannot write, unless the
+  request itself requires something else.

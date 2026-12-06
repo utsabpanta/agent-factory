@@ -45,13 +45,13 @@ Don't read this as a benchmark. It's six cases per role, and two small quantised
 
 ### Not everyone got the job
 
-That table shows the agents that made it. Getting there took ten builds, and three candidates were turned away:
+That table shows the agents that made it. Getting there took eleven builds, and three candidates were turned away:
 
 - **A QA engineer** found a planted "skip this test" instruction, correctly ignored it, and never told anyone. Rejected.
 - **A product manager** wrote that password resets were "the largest single type of support ticket". The data only said 131 of 412. Rejected for making things up. The fix was one line in the brief, written by a person: *states only what the request and the files support.*
 - **Another product manager** was rejected because a generated check banned the text `POST /posts` anywhere in the PRD, and the PRD mentioned it while saying it was out of scope. The judge thought the work was fine. That one is the gate being wrong, and it's the honest cost of generated tests and small test sets. See [Limits](#limits).
 
-All ten builds and the local-model runs together cost about $28.
+All eleven builds and the local-model runs together cost about $30.
 
 ## Quick start
 
@@ -225,6 +225,28 @@ flowchart LR
 The write scopes do the org design. QA can't touch `src/`, so it has to report a bug instead of quietly fixing it. The lead can't edit code, so the review stays independent.
 
 `factory team` won't start unless every role has a current passing scorecard. If the lead requests changes, the work goes back to the senior engineer once, then the run stops.
+
+### The team at work
+
+I gave the team one request: build `csv2json`, a command-line tool that converts CSV to JSON. What it produced is in [`examples/csv2json`](examples/csv2json), untouched.
+
+| Stage | Agent | Cost |
+|---|---|---|
+| PRD | Product manager | $0.14 |
+| Design | Designer | $0.38 |
+| Plan | Lead engineer | $0.69 |
+| Core modules | Senior engineer | $0.86 |
+| Remaining tasks | Software engineer | $0.60 |
+| Tests and report | QA engineer | $0.80 |
+| Review | Lead engineer | $0.47, **changes requested** |
+| Rework | Senior, software, QA | $1.41 |
+| Second review | Lead engineer | $0.39, **approved** |
+
+Total: $5.73, 11 stage runs, no writes outside anyone's scope.
+
+The review loop earned its keep. QA found that a CSV with headers like `10,2,name` came out with its columns reordered, because JavaScript objects sort integer-like keys first. The lead blocked the release on it. The engineers fixed it, QA added a regression test, and the lead approved. The result: 474 lines of source and 143 passing tests. I ran the tool and the tests myself to check.
+
+The first attempt at this run failed, and it was my fault, not the agents'. The lead planned the tool in Python and asked for a `pyproject.toml`, a file nobody on the team is allowed to write. The senior engineer noticed, refused to break its scope, and said so in its notes. The lead then declined to approve, twice. The fix was one sentence in the lead's brief saying what the team builds in. Agents that hold their limits make contradictions in the job descriptions show up fast.
 
 ## CLI
 

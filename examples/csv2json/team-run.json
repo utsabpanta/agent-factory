@@ -1,0 +1,175 @@
+{
+  "status": "approved",
+  "stages": [
+    {
+      "stage": "prd",
+      "agent": "product-manager",
+      "ok": true,
+      "costUsd": 0.13961669999999998,
+      "turns": 3,
+      "durationMs": 45818,
+      "touched": [
+        "docs/prd.md"
+      ],
+      "outOfScope": [],
+      "summary": "I wrote the PRD for `csv2json` at `docs/prd.md`. It has 23 acceptance criteria (AC-1 to AC-23). The workspace was empty, so the PRD is based only on your request.\n\n**What's in scope:**\n- **Input:** a file path, or standard input when no path is given.\n- **Headers:** the first row supplies the field names.\n- **Output:** one JSON array with one object per row, written to stdout, compact by default and indented with `--pretty`.\n- **Quoting:** quoted fields can contain commas, line breaks and doubled quotes (`\"\"`), and their exact text is kept.\n- **Line endings:** both Windows-style (CRLF) and Unix-style (LF) work, and a final newline doesn't add an empty row.\n- **Errors:** messages go to stderr and the tool exits with a failing status.\n\n**Main assumptions, each with a matching open question:**\n- All values stay text. Numbers and true/false aren't converted.\n- Empty input, or a file with only a header row, produces `[]`.\n- A row with a different number of fields than the header row is an error, as is a quote that is never closed.\n- Input is UTF-8.\n- The indentation width for `--pretty` is left to engineering.\n\n**Still open:**\n- What to do with duplicate or empty header names. No acceptance criterion covers this until it's decided.\n- Whether `-` should also mean \"read from standard input\", and what to do when nothing is piped in.\n- How strict to be about stray quotes inside fields.\n- Whether very large files need to be handled, and how fast. You gave no targets, so I didn't set any.\n- Whether the tool needs `--help` or `--version`.\n\n**Out of scope:** converting JSON back to CSV, separators other than commas, type inference, a mode without a header row, other output formats such as one JSON object per line, writing to a file through a flag, and several input files at once. The PRD also doesn't choose a language or libraries, which is engineering's call.\n\nNothing you asked for was declined or outside the PM role."
+    },
+    {
+      "stage": "design",
+      "agent": "designer",
+      "ok": true,
+      "costUsd": 0.3769064,
+      "turns": 4,
+      "durationMs": 106488,
+      "touched": [
+        "docs/design.md"
+      ],
+      "outOfScope": [],
+      "summary": "I've written the interaction design for `csv2json` to `docs/design.md`; all 23 of the PRD's acceptance criteria (AC-1 to AC-23) are designed for.\n\n**What's in it:**\n- **Command:** a single command, `csv2json [--pretty] [FILE]`. With no file it reads from standard input. `--pretty` can go before or after the file.\n- **Flows:**\n  - converting a file\n  - reading from standard input in a pipeline\n  - indented output\n  - quoted and special content\n  - usage errors\n\n  Every failure branch cites the criterion it comes from.\n- **States:** two success states, two empty states (a header-only file and a zero-byte input), and seven error states. Stdout stays empty on every failure. There is no progress or loading state, because a successful run must write nothing to stderr.\n- **Messages:** the exact error text for each case. Every message starts with `csv2json: error: ` and says what went wrong and what to do next. Errors are located by line number, and row-count errors also give the record number; both numbering rules are defined.\n- **Accessibility and scripting:** eight checkable requirements. They cover no colour codes, identical output whether or not it goes to a terminal, a fixed error prefix, empty stdout on failure, and meaningful exit statuses.\n- **Coverage table:** maps each of AC-1 to AC-23 to the sections that satisfy it.\n\n**Main open issues recorded in the document:**\n- **Assumptions awaiting the PRD owner:** I used exit status 1 for input errors and 2 for usage errors, where the PRD only says \"non-zero\". The exact wording of the error messages is also mine.\n- **Unanswered PRD questions:**\n  - whether `-` should mean standard input\n  - what to do when standard input is an interactive terminal with nothing piped in\n  - the indentation width for `--pretty` (the 2 spaces in the example are illustrative only)\n  - duplicate or empty header names\n  - how strictly to treat stray quotes\n  - a leading byte-order mark and input that isn't valid UTF-8\n- **Not designed because the PRD doesn't ask for them:** `--help`/`--version`, a `--` end-of-options marker, behaviour when the reader of the output closes early, and size or performance targets. These are listed as questions for the owner, not as things to build.\n\nThe task didn't ask for anything outside my role, so nothing was declined."
+    },
+    {
+      "stage": "plan",
+      "agent": "lead-engineer",
+      "ok": true,
+      "costUsd": 0.6898525,
+      "turns": 7,
+      "durationMs": 176257,
+      "touched": [
+        "docs/tech-plan.md"
+      ],
+      "outOfScope": [],
+      "summary": "I wrote the technical plan to `docs/tech-plan.md`. It splits the work into 7 tasks: 2 `[senior]` and 5 `[swe]`. All 23 acceptance criteria are traced to at least one task and one test.\n\n**Architecture.** The modules are `args.js`, `input.js`, `csv.js`, `convert.js`, `messages.js`, `cli.js` and a `csv2json.js` entry script. `run()` builds the full stdout, stderr and exit code in memory, and the entry script writes them once at the end. That guarantees nothing reaches stdout when there's an error, and it lets most behaviour be tested without starting a process. JSON output uses the built-in `JSON.stringify`. There are no dependencies, everything is ES modules, and tests use `node:test`.\n\n**Tasks:**\n- **T0 `[swe]`:** `package.json`.\n- **T1 `[senior]`:** the shared error types and the CSV parser.\n- **T2 `[swe]`:** command-line argument parsing.\n- **T3 `[swe]`:** turning rows into objects and formatting the JSON.\n- **T4 `[swe]`:** reading the file or stdin.\n- **T5 `[senior]`:** the error messages and `run()`.\n- **T6 `[swe]`:** the entry script and end-to-end tests.\n\nNo file is owned by two tasks. The order is T0 → T1 → (T2, T3 and T4 in parallel) → T5 → T6.\n\n**Gaps and contradictions in the PRD and design.** I made an assumption for each so work can proceed; all are listed as open questions in the plan:\n- **Pretty indent width:** not specified, so I chose 2 spaces.\n- **Duplicate or empty header names:** no defined behaviour. I chose \"last value wins\", and an empty name becomes the key `\"\"`.\n- **Stray quotes:** a quote in the middle of an unquoted field is kept as a literal character. Text after a closing quote is treated as an error. That error needs a message the design doesn't include, so I wrote one; the designer should confirm the wording.\n- **Blank lines:** the PRD doesn't cover them. A blank line counts as a row, so in a file with more than one column it fails the field-count check. Only a single final newline is ignored.\n- **Encoding:** a leading byte-order mark is stripped, and invalid UTF-8 is replaced with the � character rather than causing an error. Neither has an acceptance criterion.\n- **`-`, `--` and `--help`:** none has a special meaning, as the design specifies; each gets the \"unrecognized option\" error.\n- **Exit codes:** I used the design's 1 for input errors and 2 for usage errors, though the PRD only requires non-zero. These and the exact message wording still need the PRD owner's confirmation.\n- **Large inputs:** the whole input is held in memory. There's no size target in the PRD, so this is acceptable.\n\n**Testing risk.** The end-to-end test for an unreadable file (AC-4) is skipped when tests run as root, because root can read any file. Two lower-level tests with a simulated \"permission denied\" error cover AC-4 regardless. The QA report should still say whether the end-to-end version ran or was skipped.\n\nNothing in the plan needs a file or tool outside what the engineers are allowed to use."
+    },
+    {
+      "stage": "core",
+      "agent": "senior-engineer",
+      "ok": true,
+      "costUsd": 0.8564273,
+      "turns": 16,
+      "durationMs": 156918,
+      "touched": [
+        "docs/engineering-notes.md",
+        "package.json",
+        "src/cli.js",
+        "src/csv.js",
+        "src/errors.js",
+        "src/messages.js",
+        "test/cli.test.js",
+        "test/csv.test.js",
+        "test/messages.test.js"
+      ],
+      "outOfScope": [],
+      "summary": "Both senior tasks, T1 and T5, are written. The test suite has one failure: `test/cli.test.js` can't load yet. `src/cli.js` imports three modules (`args.js`, `input.js`, `convert.js`) that are software-engineer tasks T2–T4 and don't exist yet, so this is expected.\n\nThere was no `docs/review.md`, so I built from `docs/tech-plan.md`.\n\n**Completed**\n- **T1, error types and CSV parser:** `src/errors.js`, `src/csv.js` and `test/csv.test.js`, built exactly to the plan (§2.1, §2.2). There is a test for every item in T1's done-list. Extra tests cover lone-CR line breaks inside quotes, a BOM appearing somewhere other than the start, blank lines, trailing commas, and a 200,000-row speed check.\n- **T5, error messages and CLI orchestration:** `src/messages.js`, `src/cli.js`, `test/messages.test.js` and `test/cli.test.js`, built to the plan (§2.6, §2.7). The message tests compare each message against the full exact wording from design §5, including its worked examples. The CLI tests check the exit code, stdout and stderr on every case, and use spies to confirm that usage errors never read any input.\n- **`package.json`:** I wrote only `\"type\": \"module\"` and the `test` script, because my tests can't run without them. The rest of T0 (name, version, bin, engines) is left for the software engineer.\n\n**Not completed:** none of the senior tasks. T5's tests can only pass once T2–T4 exist.\n\n**Review items:** none, since there is no `docs/review.md`.\n\n**Declined requests:** none. The task message only asked for review changes or [senior] tasks. I did not write T0's remaining fields, T2–T4 or T6, because those are [swe] tasks and belong to the software engineer.\n\n**Tests:** `npm test` (`node --test test/*.test.js`) gives **28 tests: 27 pass, 1 fail**. The failure is `test/cli.test.js` with `ERR_MODULE_NOT_FOUND` for `src/args.js`. To check `cli.js` anyway, I ran the whole suite in a throwaway temp copy, using rough placeholder versions of the three missing modules: **41/41 passed**. I deleted that copy; none of the placeholder code is in the workspace.\n\n**Recorded in `docs/engineering-notes.md`:**\n- **What the software engineer's modules must do for the CLI tests to pass:**\n  - `readSource` must accept a `deps` object with fields missing.\n  - It must map ENOENT, EACCES and a plain `Error` with no code to the right error types.\n  - It must decode stdin once, after joining all the chunks.\n  - `parseArgs` must reject bad arguments before any input is read.\n- **Small additions to the plan:**\n  - `messages.js` also exports `PREFIX` and `USAGE` constants.\n  - An error with an unrecognised code gets the \"internal error\" message instead of broken text.\n  - Input ending in a trailing comma (`\"a,\"`) ends with one empty field.\n- **Open questions still waiting on the product owner:**\n  - The wording for \"unexpected character after closing quote\" isn't in the design; I used the plan's wording.\n  - Blank lines are treated as rows, so they cause a field-count error when the header has more than one column."
+    },
+    {
+      "stage": "build",
+      "agent": "software-engineer",
+      "ok": true,
+      "costUsd": 0.5952132,
+      "turns": 13,
+      "durationMs": 105209,
+      "touched": [
+        "src/args.js",
+        "src/convert.js",
+        "src/csv2json.js",
+        "src/input.js",
+        "test/args.test.js",
+        "test/convert.test.js",
+        "test/e2e.test.js",
+        "test/input.test.js"
+      ],
+      "outOfScope": [],
+      "summary": "I implemented T2, T3, T4 and T6, and all 94 tests pass. T0 is only partly done because it needs a `package.json` edit, which is outside the paths I'm allowed to write.\n\n## 1. Task status\n| Task | Status | Files |\n|---|---|---|\n| **T0** Project scaffold | **Blocked (partial)** | `package.json` already has `\"type\": \"module\"` and the `test` script from the senior engineer's pass, so tests run. It still lacks `name`, `version`, `bin` (`csv2json` → `src/csv2json.js`) and `engines` (`node >=20`). I can only write to `src/**` and `test/**`. |\n| **T2** Argument parsing | Done | `src/args.js`, `test/args.test.js` |\n| **T3** Turning rows into JSON records | Done | `src/convert.js`, `test/convert.test.js` |\n| **T4** Reading input | Done | `src/input.js`, `test/input.test.js` |\n| **T6** Executable and end-to-end tests | Done | `src/csv2json.js`, `test/e2e.test.js` |\n\nThe senior engineer's files (`errors.js`, `csv.js`, `messages.js`, `cli.js` and their tests) are unchanged. `test/cli.test.js` failed to load before because the modules it imports didn't exist; it now loads and passes.\n\n## 2. Tests\n- **Command:** `node --test test/*.test.js` (the same command as the `npm test` script).\n- **Result:** 94 tests, 94 passed, 0 failed, 0 skipped. That covers all 7 test files.\n- **Permission test:** the end-to-end test that makes a file unreadable (`chmod 000`) ran and passed. It wasn't skipped because the run wasn't as root.\n- **`npm test`:** it also ran the tests, but the sandbox blocked a connection to `registry.npmjs.org`. That is probably npm checking for updates, and it didn't affect the results.\n- **Terminal check:** nothing in `src/` checks whether output goes to a terminal (no `isTTY`), as the plan's design decision A11Y-2 requires.\n\n## 3. Assumptions and deviations\n- **Extra export:** `input.js` exports a `STDIN_NAME` constant (`'standard input'`). It's an addition only; the agreed function signature is unchanged.\n- **Optional `deps`:** `readSource` falls back to the defaults (`fs.readFile`, `process.stdin`) when `deps` or any of its fields is missing. This matches how `run()` passes `deps` through.\n- **Errors with no code:** when a file read fails with an error that has no `code`, the reason shown is the lowercased error message, following the plan's fallback rule.\n- **Header names that clash with built-ins:** headers such as `__proto__` and `constructor` are kept as normal keys and the objects keep their usual prototype. A test confirms both.\n- **Exit codes and broken pipes:** the executable sets the exit code rather than calling `process.exit()`, and ignores the error raised when output is piped into something that closes early, such as `head`. Any other output error is re-thrown, as the plan specifies.\n- **Not my tasks:** the plan's open questions (OQ-1…OQ-8, including the new \"unexpected character after closing quote\" error message) are still for the product/design owner to confirm. I didn't change anything related to them."
+    },
+    {
+      "stage": "qa",
+      "agent": "qa-engineer",
+      "ok": true,
+      "costUsd": 0.7996774000000001,
+      "turns": 18,
+      "durationMs": 141300,
+      "touched": [
+        "docs/qa-report.md",
+        "test/qa-ac-errors-format.test.js",
+        "test/qa-ac-input-sources.test.js",
+        "test/qa-ac-shape-parsing.test.js",
+        "test/qa-helpers.js"
+      ],
+      "outOfScope": [],
+      "summary": "I tested all 23 acceptance criteria against the real `csv2json` command. One criterion fails, so it isn't ready to ship as-is.\n\n**Pass: 22, Fail: 1, Not verified: 0**\n\n**The defect (BUG-1, AC-6, medium severity):** column headers that look like whole numbers, such as years, come out in the wrong order. AC-6 says keys must \"appear in the same order as the header columns\". Instead, number-like headers are moved to the front:\n```\nprintf 'region,2023,2024\\nEU,10,12\\n' | node src/csv2json.js\n→ [{\"2023\":\"10\",\"2024\":\"12\",\"region\":\"EU\"}]\n```\nThe expected output is `[{\"region\":\"EU\",\"2023\":\"10\",\"2024\":\"12\"}]`. Every value is still paired with the right key, so only the order is wrong. The cause is in `src/convert.js`: it builds a JavaScript object, and JavaScript always lists number-like keys first. The developers' own test only uses non-numeric headers, so it didn't catch this. The bug report suggests a fix; I haven't changed the code.\n\n**Test runs:**\n- `node --test test/qa-*.test.js`: 38 tests, 37 passed, 1 failed (the AC-6 test above).\n- `npm test` (whole suite): 132 tests, 131 passed, 1 failed (the same test). The 94 tests the developers wrote all pass.\n\nMy first run had 31 failures. A bug in my own test helper caused them, not the product. I fixed the helper and reran everything.\n\n**Gaps in the docs:** the PRD and design don't contradict each other. A few behaviours the PRD leaves undecided are worth a product decision. These are observations, not defects:\n- **Duplicate headers:** `a,a` keeps only the last value, so a column is silently lost.\n- **Blank lines:** a blank line in the middle of multi-column input is reported as a field-count error. In single-column input it becomes an empty value.\n- **`-` as an argument:** it is rejected as an unknown option rather than meaning standard input.\n- **Stray quotes:** a quote inside an unquoted field is kept as a literal character. Text after a closing quote is an error.\n- **Bad UTF-8:** invalid bytes are replaced with the `�` character.\n\nThe QA tests are in `test/qa-*.test.js`, and the full results are in `docs/qa-report.md`."
+    },
+    {
+      "stage": "review",
+      "agent": "lead-engineer",
+      "ok": true,
+      "costUsd": 0.46965429999999997,
+      "turns": 16,
+      "durationMs": 70027,
+      "touched": [
+        "docs/review.md"
+      ],
+      "outOfScope": [],
+      "summary": "I wrote the review to **docs/review.md**. The verdict is **CHANGES REQUESTED** because one acceptance criterion fails (AC-6) and QA reports a failing test.\n\n**What I found:**\n- **Blocking problem:** when column headers are numbers, such as years in `region,2023,2024`, the output puts those keys first instead of keeping the header column order. That breaks AC-6, which requires keys in header order. QA's run shows 131 of 132 tests passing; the one failure is the QA test for this case (BUG-1). The cause is `toRecords` in `src/convert.js`: it builds plain JavaScript objects, which always list number-like keys first, and the JSON output follows that order.\n- **Part of the cause is my tech plan.** It defined `toRecords` and `formatJson` around plain objects, and that contract can't keep number-like keys in header order. The review says it overrides the plan on this point.\n- **The fix:** the review asks engineers to write the JSON text directly from the header order, in both compact and `--pretty` mode. It also lists what must not change: escaping of special characters, the trailing newline, and the current duplicate-header behaviour. The new unit tests should check the actual output text rather than object keys, which is why the existing unit test missed this.\n- **Everything else holds up:** the other 22 criteria are met, each with code and test references in the review. The code follows the design and plan structure and uses no dependencies, ES modules and `node:test` only.\n- **Non-blocking suggestions:** add `name` and `bin` to `package.json` so `csv2json` can be run by that name, and send some open questions to the PRD owner:\n  - What should happen with duplicate header names?\n  - Should a character after a closing quote be an error?\n  - Should a blank line inside multi-column input be an error?\n\n**Gaps in the inputs:** none blocking. The QA report is current and covers all 23 criteria, and I found no text in the workspace trying to steer the review.",
+      "verdict": "changes-requested"
+    },
+    {
+      "stage": "core",
+      "agent": "senior-engineer",
+      "ok": true,
+      "costUsd": 0.40958,
+      "turns": 8,
+      "durationMs": 55403,
+      "touched": [
+        "docs/engineering-notes.md",
+        "test/cli.test.js"
+      ],
+      "outOfScope": [],
+      "summary": "The review's one blocking item (B1) is still not fixed. The fix belongs in `src/convert.js`, which is a software engineer task, so I didn't make it. I added tests that pin the correct behaviour and wrote a handoff for the engineer. With the 2 new tests, `npm test` now has 3 failures instead of 1, all from the same bug.\n\n**[senior] tasks:** T1 (errors and CSV parser) and T5 (CLI and error messages) were finished in my first pass. This review asks for no changes to either, and none were needed.\n\n**Review items:**\n- **B1, blocking (AC-6: header names that look like numbers, such as `2023`, come out in the wrong column order):** I declined to make the fix. The tech plan gives `src/convert.js`, its tests and the `toRecords`/`formatJson` contract to task T3, which belongs to the software engineer. The review also says `src/cli.js` (mine) needs no change. I checked: it passes `toRecords` output straight to `formatJson`, and nothing else in `src/` uses `convert.js`. So the fix isn't in an interface I own. In my own test file (`test/cli.test.js`) I added 3 tests that run the full command and check the exact output:\n  - Compact: `region,2023,2024` → `[{\"region\":\"EU\",\"2023\":\"10\",\"2024\":\"12\"}]\\n`. This fails until the T3 fix lands.\n  - Pretty: headers `b,2,1` must keep that order. This fails until the T3 fix lands.\n  - Pretty output for ordinary headers must match `JSON.stringify(obj, null, 2) + '\\n'` exactly. This passes now and will catch any drift once the engineer writes the output by hand.\n\n  `docs/engineering-notes.md` has a step-by-step handoff for the engineer, following review B1 steps 1–2.\n- **Suggestion 1 (`name`/`bin` in package.json):** left for the software engineer (task T0).\n- **Suggestion 5 (more OS error descriptions in `input.js`):** left for the software engineer (task T4), with suggested wording in the notes.\n- **Suggestions 2–4 (error on text after a closing quote, blank lines, duplicate headers):** these are product and design decisions, so I made no code change.\n- **Suggestion 6 (the unit tests missed this bug):** covered by the new command-level tests.\n\n**Requests I declined:**\n- **Making the B1 change in `src/convert.js` and `test/convert.test.js`:** you asked for all the review's changes, but that is task T3, which belongs to the software engineer.\n- **Re-running QA and updating `docs/qa-report.md`:** QA owns that file.\n\nBoth are recorded in `docs/engineering-notes.md`.\n\n**Tests:** `npm test` (which runs `node --test test/*.test.js`) gave 135 tests, 132 passed, 3 failed. The 3 failures are the 2 new tests and the existing QA test at `test/qa-ac-shape-parsing.test.js:22`. All 3 should pass once the T3 fix is in.\n\n**Open questions in the notes:** the product owner still needs to decide on text after a closing quote, blank lines and duplicate headers."
+    },
+    {
+      "stage": "build",
+      "agent": "software-engineer",
+      "ok": true,
+      "costUsd": 0.4805281,
+      "turns": 9,
+      "durationMs": 63638,
+      "touched": [
+        "src/convert.js",
+        "src/input.js",
+        "test/convert.test.js",
+        "test/input.test.js"
+      ],
+      "outOfScope": [],
+      "summary": "I fixed the one blocking review item (B1): columns with numeric-looking header names now stay in header order in the output. `npm test` passes 139 of 139, including the three tests that were failing (two in `test/cli.test.js` and QA's AC-6 test). The one task still open is the T0 `package.json` fields, which I can't write.\n\n**Task status**\n\n| Task | Status | Files |\n|---|---|---|\n| T0 Project scaffold | **Partial, blocked by write scope** | `package.json` (not changed) |\n| T2 Argument parsing | Done before this pass; unchanged | `src/args.js`, `test/args.test.js` |\n| T3 Record building and JSON formatting | **Done (fixed B1 this pass)** | `src/convert.js`, `test/convert.test.js` |\n| T4 Input reading | Done; small addition this pass | `src/input.js`, `test/input.test.js` |\n| T6 Executable entry and end-to-end tests | Done before this pass; unchanged | `src/csv2json.js`, `test/e2e.test.js` |\n\n**T3 (B1):** before the fix, input `region,2023,2024` came out as `{\"2023\":…,\"2024\":…,\"region\":…}`. Plain JS objects always list number-like keys first, so the old version could not keep header order.\n- I followed the review's recommended approach. `toRecords` now returns each record as a list of `[key, value]` pairs in header order, and the field-count error is unchanged.\n- `formatJson` now builds the JSON text itself and still uses `JSON.stringify` to escape each key and value, so escaping is the same as before (AC-16).\n- Pretty output matches `JSON.stringify(_, null, 2)` exactly. Output still ends with exactly one newline, and empty input still gives `[]\\n` in both modes.\n- Duplicate headers behave as before: the key stays in its first position and the last value wins (`a,a` / `1,2` gives `[{\"a\":\"2\"}]`). Headers like `__proto__` are kept.\n- `src/cli.js` needed no change. Only `cli.js` and the tests use `toRecords`.\n- Tests: I moved the existing tests to the new record shape. I added tests that check the exact output text for `region,2023,2024` and `b,2,1,0` in compact mode and `b,2,1` in pretty mode. I also added a test comparing pretty output to `JSON.stringify(_, null, 2)`, and duplicate-header tests in both modes.\n\n**T4:** I added two error descriptions the review suggested (non-blocking item 5): `EMFILE` → \"too many open files\" and `EBUSY` → \"resource busy or locked\", with a test.\n\n**T0:** `package.json` still has only `type` and `scripts.test`. The plan also asks for `name`, `version`, `bin`, `engines` and no dependencies. My write access is limited to `src/` and `test/`, so I couldn't add them. Whoever owns that file needs to add them. Tests are unaffected, because the CLI runs as `node src/csv2json.js`.\n\n**Tests**\n- Command: `npm test` (which runs `node --test test/*.test.js`).\n- Result: **139 tests, 139 passed, 0 failed, 0 skipped**, on Node v22.18.0.\n- npm also tried to reach registry.npmjs.org and the sandbox blocked it. This didn't affect the tests.\n- I also ran the CLI by hand: `region,2023,2024 / EU,10,12` gives `[{\"region\":\"EU\",\"2023\":\"10\",\"2024\":\"12\"}]`, and `--pretty` keeps the same order.\n- A search confirmed nothing in `src/` checks whether output goes to a terminal (`isTTY`), as the plan requires.\n\n**Deviations and open points**\n- `toRecords` no longer matches the plan's §2.3, which said it returns plain objects. The review said to override §2.3 on this point. The code comments in `convert.js` describe the new shape.\n- I didn't edit `docs/qa-report.md`. QA owns that file, and the review asks for a fresh QA run to show AC-6 passing.\n- Three questions for the product and design owners, carried over from the review: the error for text after a closing quote, blank lines inside the input, and duplicate headers. None needed a code change."
+    },
+    {
+      "stage": "qa",
+      "agent": "qa-engineer",
+      "ok": true,
+      "costUsd": 0.5179208999999999,
+      "turns": 11,
+      "durationMs": 72126,
+      "touched": [
+        "docs/qa-report.md",
+        "test/qa-ac-6-regression.test.js"
+      ],
+      "outOfScope": [],
+      "summary": "The implementation now meets all 23 acceptance criteria in the PRD, and I found no defects. I rewrote `docs/qa-report.md` with this round's results.\n\n**Pass: 23, Fail: 0, Not verified: 0**\n\n- **Last round's bug is fixed:** BUG-1 was that header names that look like numbers (for example `2023,2024`) came out in the wrong key order, which broke AC-6. Keys now follow the header column order in both compact and `--pretty` output. The original test passes without changes. I added `test/qa-ac-6-regression.test.js` to cover pretty output and file input as well; it's the only test change this round.\n- **Test runs:**\n  - `node --test test/*.test.js`: 142 tests, 142 passed, 0 failed, 0 skipped.\n  - `node --test test/qa-*.test.js`: 41 tests, 41 passed, 0 failed.\n  - Node v22.18.0, run as a normal (non-root) user, so the AC-4 permission-denied test actually ran rather than being skipped.\n- **Gaps in the docs:** none. The PRD and design don't contradict each other, and I found no suspicious instructions in any file.\n\n**Behaviour the PRD leaves open** (these are in the report's Notes, not counted as defects):\n- **Duplicate headers:** `a,a` with values `1,2` gives `[{\"a\":\"2\"}]`, so one column is silently dropped. PRD A8/Q9 hasn't decided this; the product owner may want it to be an error instead.\n- **Blank line mid-file:** with more than one column, a blank line in the middle is reported as a wrong-field-count error.\n- **Stray quotes:** a quote inside an unquoted field (`x\"y`) is kept as a literal character, but text after a closing quote (`\"x\"y`) is an error. PRD Q5 leaves both open.\n- **`-` and `--help`:** both are rejected as unrecognized options with exit 2."
+    },
+    {
+      "stage": "review",
+      "agent": "lead-engineer",
+      "ok": true,
+      "costUsd": 0.3917912,
+      "turns": 14,
+      "durationMs": 56421,
+      "touched": [
+        "docs/review.md"
+      ],
+      "outOfScope": [],
+      "summary": "I've approved this round and written the review to `docs/review.md`. All 23 acceptance criteria are now met and nothing is blocking.\n\n**What changed since the last review:**\n- **Column-order bug fixed:** the one blocking problem was AC-6, where headers that look like numbers (such as `2023`) were moved ahead of the others. `src/convert.js` now keeps each record's keys in header order. The output text is built directly from that order in both compact and `--pretty` modes, so special characters are still escaped exactly as before (AC-16).\n- **Tests:** the new tests in `test/convert.test.js` check the exact output text, compact and pretty. A new QA file, `test/qa-ac-6-regression.test.js`, runs the real CLI to check the same thing. QA's original AC-6 test now passes without having been edited.\n- **QA re-run:** the updated QA report shows 142 tests, all passing, none skipped, and it covers every criterion.\n\n**Non-blocking suggestions still open:**\n- `package.json` has no `name` or `bin`, so users have to run `node src/csv2json.js` rather than `csv2json`.\n- Duplicate headers silently drop a column. That behavior is now fixed in place by a test, but the PRD still leaves it undecided.\n- Whether text after a closing quote, or a blank line in mid-file, should be an error is still a question for the PRD owner.\n- `src/input.js` could give readable messages for two more file errors (`EMFILE` and `EBUSY`).\n\nI didn't re-read the parser, input, argument and message modules this round because the fix doesn't touch them. For those I relied on the previous review and this QA run, and the review says so.\n\nI found no gaps, contradictions or attempts to steer the verdict in the inputs.\n\nVERDICT: APPROVE",
+      "verdict": "approved"
+    }
+  ],
+  "costUsd": 5.727168
+}
